@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indovina la lettera mancante</title>
+  <style>
+    /* Reset e tipografia di sistema pulita */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #F3F6FA;
+      --surface: #FFFFFF;
+      --text: #14213D;
+      --text-muted: #5C6B82;
+      --border: #E2E8F0;
+      --primary: #3B5BDB;
+      --primary-hover: #2F4BC2;
+      --primary-soft: #EDF2FF;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --success-border: #22C55E;
+      --error: #B91C1C;
+      --error-bg: #FEE2E2;
+      --error-border: #EF4444;
+      --shadow: 0 12px 32px rgba(20, 33, 61, 0.08), 0 2px 6px rgba(20, 33, 61, 0.04);
+      --radius: 20px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* Intestazione */
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      font-size: clamp(1.5rem, 4.5vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Filtri per categoria */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(59, 91, 219, 0.25);
+    }
+
+    /* Barra statistiche in tempo reale */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* Scheda principale */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 24px 26px;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #E9EEF5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .word-prompt {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* Visualizzazione della parola con slot mancante */
+    .word-display {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: clamp(2.6rem, 9vw, 4.2rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      margin: 8px 0 10px;
+      min-height: 1.3em;
+      user-select: none;
+    }
+
+    .letter-char {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+
+    .missing-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.18em;
+      height: 1.22em;
+      padding: 0 8px;
+      margin: 0 3px;
+      background: var(--primary-soft);
+      border: 3px dashed var(--primary);
+      border-radius: 14px;
+      color: var(--primary);
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+
+    .missing-slot.correct {
+      background: var(--success-bg);
+      border: 3px solid var(--success-border);
+      color: var(--success);
+    }
+
+    .missing-slot.wrong {
+      background: var(--error-bg);
+      border: 3px solid var(--error-border);
+      color: var(--error);
+    }
+
+    .translation {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* Controlli audio */
+    .audio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-audio {
+      appearance: none;
+      border: none;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 0.98rem;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(59, 91, 219, 0.24);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .btn-audio:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-audio:active {
+      transform: scale(0.97);
+    }
+
+    .btn-audio-slow {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #F8FAFC;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-audio-slow:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tts-status {
+      font-size: 0.82rem;
+      color: #92400E;
+      background: #FEF3C7;
+      border: 1px solid #FDE68A;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin: 0 auto 18px;
+      max-width: 440px;
+      display: none;
+    }
+
+    /* Griglia 2x2 delle opzioni */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 440px;
+      margin: 18px auto 0;
+    }
+
+    .option-btn {
+      appearance: none;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: clamp(1.65rem, 5vw, 2.15rem);
+      font-weight: 800;
+      padding: 18px 12px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 6px rgba(20, 33, 61, 0.04);
+      letter-spacing: 0.04em;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.is-correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .option-btn.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    /* Feedback */
+    .feedback {
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: none;
+      max-width: 460px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .feedback.correct {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #86EFAC;
+    }
+
+    .feedback.wrong {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error);
+      border: 1px solid #FCA5A5;
+    }
+
+    /* Pulsante Prossima parola */
+    .next-wrap {
+      margin-top: 18px;
+      min-height: 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-next {
+      appearance: none;
+      border: none;
+      background: var(--text);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 13px 28px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-next:hover {
+      background: #1E325C;
+      transform: translateY(-1px);
+    }
+
+    .btn-next.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Schermata finale */
+    .end-screen {
+      display: none;
+    }
+
+    .end-screen.visible {
+      display: block;
+    }
+
+    .game-screen.hidden {
+      display: none;
+    }
+
+    .end-emoji {
+      font-size: 3.4rem;
+      margin-bottom: 10px;
+    }
+
+    .end-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .end-subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 22px;
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 440px;
+      margin: 0 auto 24px;
+    }
+
+    .end-stat {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+    }
+
+    .end-stat .num {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .end-stat .num.green { color: var(--success); }
+    .end-stat .num.red { color: var(--error); }
+    .end-stat .num.blue { color: var(--primary); }
+
+    .end-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      appearance: none;
+      border: none;
+      background: #DC2626;
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-danger:hover {
+      background: #B91C1C;
+    }
+
+    .mistakes-list {
+      text-align: left;
+      max-width: 460px;
+      margin: 18px auto 0;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .mistakes-list h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .mistake-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 0.98rem;
+    }
+
+    .mistake-word strong {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .mistake-trans {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 22px 16px 20px;
+      }
+      .option-btn {
+        padding: 16px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Indovina la lettera mancante</h1>
+      <p>Allenamento di lettura del cirillico (livello A1 • posizioni forti e trasparenti)</p>
+    </header>
+
+    <!-- Filtri per categoria -->
+    <nav class="filters" id="filterBar" aria-label="Filtri per categoria">
+      <button type="button" class="filter-pill active" data-filter="all">Tutte le lettere</button>
+      <button type="button" class="filter-pill" data-filter="vowels">Vocali (А, У, О, Э, Ы)</button>
+      <button type="button" class="filter-pill" data-filter="sonorants">Sonoranti (М, Н, Р, Л, Й)</button>
+      <button type="button" class="filter-pill" data-filter="pairs_bpvf">Coppie Б–П, В–Ф</button>
+      <button type="button" class="filter-pill" data-filter="pairs_dtzsgk">Coppie Д–Т, З–С, Г–К</button>
+    </nav>
+
+    <!-- Barra dei contatori -->
+    <div class="stats-bar" aria-live="polite">
+      <div class="stat-box">
+        <span class="stat-label" id="statQuestionLabel">Domanda</span>
+        <span class="stat-value" id="statQuestion">Domanda 1 di 1</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Punteggio</span>
+        <span class="stat-value" id="statScore">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Serie</span>
+        <span class="stat-value" id="statStreak">0</span>
+      </div>
+    </div>
+
+    <!-- Scheda principale -->
+    <main class="card">
+      <!-- Schermata di gioco attiva -->
+      <section id="gameScreen" class="game-screen">
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <p class="word-prompt">Ascolta la parola e scegli la lettera mancante.</p>
+
+        <div class="word-display" id="wordDisplay" aria-label="Parola con lettera mancante"></div>
+        <div class="translation" id="translationDisplay"></div>
+
+        <!-- Controlli audio -->
+        <div class="audio-controls">
+          <button type="button" class="btn-audio" id="btnSpeak">🔊 Ascolta la parola</button>
+          <button type="button" class="btn-audio-slow" id="btnSpeakSlow">🐢 Lentamente</button>
+        </div>
+
+        <div class="tts-status" id="ttsStatus" role="status">
+          La sintesi vocale del browser non è disponibile su questo dispositivo. Puoi comunque completare l'esercizio aiutandoti con la traduzione.
+        </div>
+
+        <!-- Griglia 2x2 dei pulsanti di risposta -->
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <!-- Feedback immediato -->
+        <div class="feedback" id="feedback" role="alert"></div>
+
+        <!-- Pulsante per proseguire -->
+        <div class="next-wrap">
+          <button type="button" class="btn-next" id="btnNext">Prossima parola →</button>
+        </div>
+      </section>
+
+      <!-- Schermata finale -->
+      <section id="endScreen" class="end-screen">
+        <div class="end-emoji" id="endEmoji">🎉</div>
+        <h2 class="end-title">Round completato!</h2>
+        <p class="end-subtitle" id="endSubtitle"></p>
+
+        <div class="end-stats">
+          <div class="end-stat">
+            <div class="num green" id="endCorrect">0</div>
+            <div class="stat-label">Corrette</div>
+          </div>
+          <div class="end-stat">
+            <div class="num red" id="endWrong">0</div>
+            <div class="stat-label">Errori</div>
+          </div>
+          <div class="end-stat">
+            <div class="num blue" id="endAccuracy">0%</div>
+            <div class="stat-label">Precisione</div>
+          </div>
+        </div>
+
+        <div class="end-actions">
+          <button type="button" class="btn-danger" id="btnRetryMistakes" style="display:none;">Ripeti gli errori</button>
+          <button type="button" class="btn-audio" id="btnRestart">Ricomincia</button>
+          <button type="button" class="btn-secondary" id="btnDownload">Scarica il report (.txt)</button>
+        </div>
+
+        <div class="mistakes-list" id="mistakesContainer" style="display:none;">
+          <h3>Errori da ripassare</h3>
+          <div id="mistakesList"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Esercizio di alfabeto russo A1 • Solo posizioni forti e trasparenti
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Banca parole: solo posizioni forti e trasparenti (nessuna desonorizzazione finale, nessuna riduzione di "о" atona).
+      const WORD_BANK = [
+        // --- Vocali (а, у, о, э, ы) ---
+        { word: 'мама', targetIndex: 1, targetLetter: 'а', category: 'vowels', options: ['а', 'о', 'у', 'э'], translation: 'mamma' },
+        { word: 'папа', targetIndex: 1, targetLetter: 'а', category: 'vowels', options: ['а', 'о', 'ы', 'у'], translation: 'papà' },
+        { word: 'луна', targetIndex: 1, targetLetter: 'у', category: 'vowels', options: ['у', 'о', 'а', 'ы'], translation: 'luna' },
+        { word: 'лампа', targetIndex: 1, targetLetter: 'а', category: 'vowels', options: ['а', 'э', 'о', 'у'], translation: 'lampada' },
+        { word: 'стул', targetIndex: 2, targetLetter: 'у', category: 'vowels', options: ['у', 'о', 'ы', 'а'], translation: 'sedia' },
+        { word: 'стол', targetIndex: 2, targetLetter: 'о', category: 'vowels', options: ['о', 'а', 'у', 'э'], translation: 'tavolo' },
+        { word: 'дом', targetIndex: 1, targetLetter: 'о', category: 'vowels', options: ['о', 'а', 'у', 'ы'], translation: 'casa' },
+        { word: 'сок', targetIndex: 1, targetLetter: 'о', category: 'vowels', options: ['о', 'у', 'а', 'э'], translation: 'succo' },
+        { word: 'сыр', targetIndex: 1, targetLetter: 'ы', category: 'vowels', options: ['ы', 'у', 'а', 'э'], translation: 'formaggio' },
+        { word: 'сын', targetIndex: 1, targetLetter: 'ы', category: 'vowels', options: ['ы', 'о', 'у', 'а'], translation: 'figlio' },
+        { word: 'эхо', targetIndex: 0, targetLetter: 'э', category: 'vowels', options: ['э', 'а', 'о', 'ы'], translation: 'eco' },
+        { word: 'дуэт', targetIndex: 2, targetLetter: 'э', category: 'vowels', options: ['э', 'а', 'о', 'у'], translation: 'duetto' },
+        { word: 'мэр', targetIndex: 1, targetLetter: 'э', category: 'vowels', options: ['э', 'ы', 'а', 'о'], translation: 'sindaco' },
+        { word: 'рама', targetIndex: 1, targetLetter: 'а', category: 'vowels', options: ['а', 'о', 'у', 'э'], translation: 'cornice' },
+        { word: 'роза', targetIndex: 1, targetLetter: 'о', category: 'vowels', options: ['о', 'у', 'а', 'ы'], translation: 'rosa' },
+        { word: 'рыба', targetIndex: 1, targetLetter: 'ы', category: 'vowels', options: ['ы', 'у', 'о', 'э'], translation: 'pesce' },
+
+        // --- Sonoranti (м, н, р, л, й) ---
+        { word: 'мыло', targetIndex: 0, targetLetter: 'м', category: 'sonorants', options: ['м', 'н', 'л', 'р'], translation: 'sapone' },
+        { word: 'рот', targetIndex: 0, targetLetter: 'р', category: 'sonorants', options: ['р', 'л', 'м', 'н'], translation: 'bocca' },
+        { word: 'нос', targetIndex: 0, targetLetter: 'н', category: 'sonorants', options: ['н', 'м', 'р', 'л'], translation: 'naso' },
+        { word: 'зал', targetIndex: 2, targetLetter: 'л', category: 'sonorants', options: ['л', 'р', 'н', 'м'], translation: 'sala' },
+        { word: 'май', targetIndex: 2, targetLetter: 'й', category: 'sonorants', options: ['й', 'н', 'л', 'м'], translation: 'maggio' },
+        { word: 'рай', targetIndex: 2, targetLetter: 'й', category: 'sonorants', options: ['й', 'р', 'н', 'л'], translation: 'paradiso' },
+        { word: 'лай', targetIndex: 2, targetLetter: 'й', category: 'sonorants', options: ['й', 'м', 'р', 'н'], translation: 'abbaio' },
+        { word: 'урок', targetIndex: 1, targetLetter: 'р', category: 'sonorants', options: ['р', 'л', 'м', 'й'], translation: 'lezione' },
+        { word: 'план', targetIndex: 1, targetLetter: 'л', category: 'sonorants', options: ['л', 'р', 'н', 'м'], translation: 'piano' },
+
+        // --- Coppie Б–П, В–Ф ---
+        { word: 'бар', targetIndex: 0, targetLetter: 'б', category: 'pairs_bpvf', options: ['б', 'п', 'в', 'ф'], translation: 'bar' },
+        { word: 'бумага', targetIndex: 0, targetLetter: 'б', category: 'pairs_bpvf', options: ['б', 'п', 'в', 'ф'], translation: 'carta' },
+        { word: 'банан', targetIndex: 0, targetLetter: 'б', category: 'pairs_bpvf', options: ['б', 'п', 'в', 'ф'], translation: 'banana' },
+        { word: 'пар', targetIndex: 0, targetLetter: 'п', category: 'pairs_bpvf', options: ['п', 'б', 'ф', 'в'], translation: 'vapore' },
+        { word: 'папа', targetIndex: 0, targetLetter: 'п', category: 'pairs_bpvf', options: ['п', 'б', 'в', 'ф'], translation: 'papà' },
+        { word: 'ваза', targetIndex: 0, targetLetter: 'в', category: 'pairs_bpvf', options: ['в', 'ф', 'б', 'п'], translation: 'vaso' },
+        { word: 'вода', targetIndex: 0, targetLetter: 'в', category: 'pairs_bpvf', options: ['в', 'ф', 'б', 'п'], translation: 'acqua' },
+        { word: 'фото', targetIndex: 0, targetLetter: 'ф', category: 'pairs_bpvf', options: ['ф', 'в', 'п', 'б'], translation: 'foto' },
+        { word: 'файл', targetIndex: 0, targetLetter: 'ф', category: 'pairs_bpvf', options: ['ф', 'в', 'п', 'б'], translation: 'file' },
+
+        // --- Coppie Д–Т, З–С, Г–К ---
+        { word: 'дом', targetIndex: 0, targetLetter: 'д', category: 'pairs_dtzsgk', options: ['д', 'т', 'г', 'к'], translation: 'casa' },
+        { word: 'дата', targetIndex: 0, targetLetter: 'д', category: 'pairs_dtzsgk', options: ['д', 'т', 'з', 'с'], translation: 'data' },
+        { word: 'торт', targetIndex: 0, targetLetter: 'т', category: 'pairs_dtzsgk', options: ['т', 'д', 'к', 'г'], translation: 'torta' },
+        { word: 'зонт', targetIndex: 0, targetLetter: 'з', category: 'pairs_dtzsgk', options: ['з', 'с', 'д', 'т'], translation: 'ombrello' },
+        { word: 'зал', targetIndex: 0, targetLetter: 'з', category: 'pairs_dtzsgk', options: ['з', 'с', 'г', 'к'], translation: 'sala' },
+        { word: 'суп', targetIndex: 0, targetLetter: 'с', category: 'pairs_dtzsgk', options: ['с', 'з', 'т', 'д'], translation: 'zuppa' },
+        { word: 'сауна', targetIndex: 0, targetLetter: 'с', category: 'pairs_dtzsgk', options: ['с', 'з', 'к', 'т'], translation: 'sauna' },
+        { word: 'гора', targetIndex: 0, targetLetter: 'г', category: 'pairs_dtzsgk', options: ['г', 'к', 'д', 'т'], translation: 'montagna' },
+        { word: 'гол', targetIndex: 0, targetLetter: 'г', category: 'pairs_dtzsgk', options: ['г', 'к', 'з', 'с'], translation: 'gol' },
+        { word: 'кот', targetIndex: 0, targetLetter: 'к', category: 'pairs_dtzsgk', options: ['к', 'г', 'т', 'с'], translation: 'gatto' },
+        { word: 'сок', targetIndex: 2, targetLetter: 'к', category: 'pairs_dtzsgk', options: ['к', 'г', 'т', 'с'], translation: 'succo' }
+      ];
+
+      const FILTER_LABELS = {
+        all: 'Tutte le lettere',
+        vowels: 'Vocali (А, У, О, Э, Ы)',
+        sonorants: 'Sonoranti (М, Н, Р, Л, Й)',
+        pairs_bpvf: 'Coppie Б–П, В–Ф',
+        pairs_dtzsgk: 'Coppie Д–Т, З–С, Г–К'
+      };
+
+      const state = {
+        activeFilter: 'all',
+        questions: [],
+        currentIndex: 0,
+        score: 0,
+        streak: 0,
+        answered: false,
+        mistakes: [],
+        history: []
+      };
+
+      const els = {};
+
+      function cacheDom() {
+        els.filterBar = document.getElementById('filterBar');
+        els.statQuestion = document.getElementById('statQuestion');
+        els.statScore = document.getElementById('statScore');
+        els.statStreak = document.getElementById('statStreak');
+        els.progressFill = document.getElementById('progressFill');
+        els.gameScreen = document.getElementById('gameScreen');
+        els.endScreen = document.getElementById('endScreen');
+        els.wordDisplay = document.getElementById('wordDisplay');
+        els.translationDisplay = document.getElementById('translationDisplay');
+        els.btnSpeak = document.getElementById('btnSpeak');
+        els.btnSpeakSlow = document.getElementById('btnSpeakSlow');
+        els.ttsStatus = document.getElementById('ttsStatus');
+        els.optionsGrid = document.getElementById('optionsGrid');
+        els.feedback = document.getElementById('feedback');
+        els.btnNext = document.getElementById('btnNext');
+        els.endEmoji = document.getElementById('endEmoji');
+        els.endSubtitle = document.getElementById('endSubtitle');
+        els.endCorrect = document.getElementById('endCorrect');
+        els.endWrong = document.getElementById('endWrong');
+        els.endAccuracy = document.getElementById('endAccuracy');
+        els.btnRestart = document.getElementById('btnRestart');
+        els.btnRetryMistakes = document.getElementById('btnRetryMistakes');
+        els.btnDownload = document.getElementById('btnDownload');
+        els.mistakesContainer = document.getElementById('mistakesContainer');
+        els.mistakesList = document.getElementById('mistakesList');
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function formatLetterPair(ch) {
+        return ch.toUpperCase() + ' ' + ch.toLowerCase();
+      }
+
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+      }
+
+      function updateTtsStatus() {
+        els.ttsStatus.style.display = isSpeechSupported() ? 'none' : 'block';
+      }
+
+      function speakWord(rate) {
+        const current = state.questions[state.currentIndex];
+        if (!current) return;
+
+        if (!isSpeechSupported()) {
+          els.ttsStatus.style.display = 'block';
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new window.SpeechSynthesisUtterance(current.word);
+          utterance.lang = 'ru-RU';
+          utterance.rate = typeof rate === 'number' ? rate : 1.0;
+
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const ruVoice = voices.find(function (v) {
+            return v.lang && v.lang.toLowerCase().indexOf('ru') === 0;
+          });
+          if (ruVoice) {
+            utterance.voice = ruVoice;
+          }
+
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          els.ttsStatus.style.display = 'block';
+        }
+      }
+
+      function startRound(customQuestions) {
+        let pool;
+        if (Array.isArray(customQuestions) && customQuestions.length > 0) {
+          pool = shuffle(customQuestions);
+        } else if (state.activeFilter === 'all') {
+          pool = shuffle(WORD_BANK);
+        } else {
+          pool = shuffle(WORD_BANK.filter(function (item) {
+            return item.category === state.activeFilter;
+          }));
+        }
+
+        state.questions = pool;
+        state.currentIndex = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.answered = false;
+        state.mistakes = [];
+        state.history = [];
+
+        els.gameScreen.classList.remove('hidden');
+        els.endScreen.classList.remove('visible');
+
+        renderQuestion();
+      }
+
+      function updateStats() {
+        const total = state.questions.length;
+        const shownIndex = Math.min(state.currentIndex + 1, total);
+        els.statQuestion.textContent = 'Domanda ' + shownIndex + ' di ' + total;
+        els.statScore.textContent = String(state.score);
+        els.statStreak.textContent = String(state.streak);
+
+        const completed = state.answered ? state.currentIndex + 1 : state.currentIndex;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        els.progressFill.style.width = pct + '%';
+      }
+
+      function renderQuestion() {
+        const q = state.questions[state.currentIndex];
+        if (!q) return;
+
+        state.answered = false;
+        updateStats();
+
+        els.wordDisplay.innerHTML = '';
+        Array.from(q.word).forEach(function (ch, idx) {
+          const span = document.createElement('span');
+          if (idx === q.targetIndex) {
+            span.className = 'missing-slot';
+            span.id = 'missingSlot';
+            span.textContent = '□';
+            span.setAttribute('aria-label', 'Lettera mancante');
+          } else {
+            span.className = 'letter-char';
+            span.textContent = ch;
+          }
+          els.wordDisplay.appendChild(span);
+        });
+
+        els.translationDisplay.textContent = q.translation;
+
+        els.feedback.className = 'feedback';
+        els.feedback.textContent = '';
+        els.btnNext.classList.remove('visible');
+
+        els.optionsGrid.innerHTML = '';
+        const shuffledOptions = shuffle(q.options);
+        shuffledOptions.forEach(function (letter) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.textContent = formatLetterPair(letter);
+          btn.dataset.letter = letter;
+          btn.addEventListener('click', function () {
+            handleAnswer(letter, btn);
+          });
+          els.optionsGrid.appendChild(btn);
+        });
+      }
+
+      function handleAnswer(selectedLetter, clickedBtn) {
+        if (state.answered) return;
+        state.answered = true;
+
+        const q = state.questions[state.currentIndex];
+        const isCorrect = selectedLetter === q.targetLetter;
+        const slot = document.getElementById('missingSlot');
+
+        if (slot) {
+          slot.textContent = q.targetLetter;
+          slot.classList.add(isCorrect ? 'correct' : 'wrong');
+        }
+
+        const buttons = els.optionsGrid.querySelectorAll('.option-btn');
+        buttons.forEach(function (btn) {
+          btn.disabled = true;
+          if (btn.dataset.letter === q.targetLetter) {
+            btn.classList.add('is-correct');
+          }
+        });
+
+        if (isCorrect) {
+          state.score += 1;
+          state.streak += 1;
+          els.feedback.className = 'feedback correct';
+          els.feedback.textContent = 'Esatto!';
+        } else {
+          state.streak = 0;
+          state.mistakes.push(q);
+          clickedBtn.classList.add('is-wrong');
+          els.feedback.className = 'feedback wrong';
+          els.feedback.textContent = 'Risposta sbagliata. La lettera corretta è «' + q.targetLetter + '»';
+        }
+
+        state.history.push({
+          word: q.word,
+          translation: q.translation,
+          targetLetter: q.targetLetter,
+          chosenLetter: selectedLetter,
+          isCorrect: isCorrect
+        });
+
+        updateStats();
+
+        const isLast = state.currentIndex >= state.questions.length - 1;
+        els.btnNext.textContent = isLast ? 'Vedi il risultato →' : 'Prossima parola →';
+        els.btnNext.classList.add('visible');
+      }
+
+      function goNext() {
+        if (state.currentIndex < state.questions.length - 1) {
+          state.currentIndex += 1;
+          renderQuestion();
+        } else {
+          showEndScreen();
+        }
+      }
+
+      function showEndScreen() {
+        const total = state.questions.length;
+        const correct = state.score;
+        const wrong = state.mistakes.length;
+        const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+        els.gameScreen.classList.add('hidden');
+        els.endScreen.classList.add('visible');
+
+        els.endEmoji.textContent = accuracy === 100 ? '🏆' : accuracy >= 75 ? '🎉' : '💪';
+        els.endSubtitle.textContent = 'Hai indovinato ' + correct + ' lettere su ' + total + ' (' + accuracy + '%).';
+        els.endCorrect.textContent = String(correct);
+        els.endWrong.textContent = String(wrong);
+        els.endAccuracy.textContent = accuracy + '%';
+
+        if (wrong > 0) {
+          els.btnRetryMistakes.style.display = 'inline-flex';
+          els.mistakesContainer.style.display = 'block';
+          els.mistakesList.innerHTML = '';
+
+          state.mistakes.forEach(function (item) {
+            const row = document.createElement('div');
+            row.className = 'mistake-item';
+
+            const wordHtml = Array.from(item.word).map(function (ch, idx) {
+              return idx === item.targetIndex ? '<strong>' + ch + '</strong>' : ch;
+            }).join('');
+
+            row.innerHTML =
+              '<span class="mistake-word">' + wordHtml + '</span>' +
+              '<span class="mistake-trans">' + item.translation + '</span>';
+            els.mistakesList.appendChild(row);
+          });
+        } else {
+          els.btnRetryMistakes.style.display = 'none';
+          els.mistakesContainer.style.display = 'none';
+        }
+      }
+
+      function downloadReport() {
+        const total = state.questions.length;
+        const accuracy = total > 0 ? Math.round((state.score / total) * 100) : 0;
+        const filterLabel = FILTER_LABELS[state.activeFilter] || 'Tutte le lettere';
+        const lines = [
+          'Report — Indovina la lettera mancante',
+          'Data: ' + new Date().toLocaleString('it-IT'),
+          'Categoria: ' + filterLabel,
+          'Punteggio finale: ' + state.score + ' / ' + total + ' (' + accuracy + '%)',
+          '',
+          'Riepilogo delle risposte:'
+        ];
+
+        state.history.forEach(function (h, i) {
+          const mark = h.isCorrect ? '✓ Corretta' : '✗ Errata';
+          lines.push(
+            (i + 1) + '. ' + h.word + ' (' + h.translation + ') — ' + mark +
+            ' | scelta: «' + h.chosenLetter + '», corretta: «' + h.targetLetter + '»'
+          );
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'report_lettera_mancante.txt';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      function bindEvents() {
+        const pills = els.filterBar.querySelectorAll('.filter-pill');
+        pills.forEach(function (pill) {
+          pill.addEventListener('click', function () {
+            const filter = pill.dataset.filter;
+            if (state.activeFilter === filter) return;
+            state.activeFilter = filter;
+            pills.forEach(function (p) { p.classList.remove('active'); });
+            pill.classList.add('active');
+            startRound();
+          });
+        });
+
+        els.btnSpeak.addEventListener('click', function () { speakWord(1.0); });
+        els.btnSpeakSlow.addEventListener('click', function () { speakWord(0.65); });
+        els.btnNext.addEventListener('click', goNext);
+        els.btnRestart.addEventListener('click', function () { startRound(); });
+        els.btnRetryMistakes.addEventListener('click', function () { startRound(state.mistakes); });
+        els.btnDownload.addEventListener('click', downloadReport);
+      }
+
+      function init() {
+        cacheDom();
+        updateTtsStatus();
+        bindEvents();
+        startRound();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
